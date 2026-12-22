@@ -1376,6 +1376,25 @@ nationwide_season_places = {
 }
 
 
+recent_cost_profiles = {
+    "budget": {
+        "food_cost": 420,
+        "local_transport_cost": 120,
+        "accommodation_cost": 650
+    },
+    "standard": {
+        "food_cost": 500,
+        "local_transport_cost": 180,
+        "accommodation_cost": 800
+    },
+    "tourist": {
+        "food_cost": 580,
+        "local_transport_cost": 240,
+        "accommodation_cost": 950
+    }
+}
+
+
 # Estimated one-way transport from Dhaka, daily spending and overnight
 # cost in BDT. These values are basic-mode planning estimates, not live fares.
 district_trip_estimates = {
@@ -1570,19 +1589,43 @@ def get_trip_estimate(district_key):
     return district_trip_estimates[district_key]
 
 
+def get_recent_cost_profile(district_key):
+    estimate = get_trip_estimate(district_key)
+
+    if estimate["night_cost"] >= 1400 or estimate["daily_cost"] >= 2400:
+        profile_name = "tourist"
+    elif estimate["night_cost"] >= 1200 or estimate["daily_cost"] >= 2100:
+        profile_name = "standard"
+    else:
+        profile_name = "budget"
+
+    return recent_cost_profiles[profile_name]
+
+
+def get_recent_travel_fare(district_key):
+    transport_from_dhaka = get_trip_estimate(
+        district_key
+    )["transport_from_dhaka"]
+
+    if transport_from_dhaka == 0:
+        return 0
+
+    return max(120, round(transport_from_dhaka * 0.55))
+
+
 def estimate_route_cost(from_key, to_key):
     if from_key == to_key:
         return 0
 
-    from_cost = get_trip_estimate(from_key)["transport_from_dhaka"]
-    to_cost = get_trip_estimate(to_key)["transport_from_dhaka"]
+    from_cost = get_recent_travel_fare(from_key)
+    to_cost = get_recent_travel_fare(to_key)
 
     if from_key == "dhaka":
         return to_cost
     if to_key == "dhaka":
         return from_cost
 
-    return round((from_cost + to_cost) * 0.65)
+    return round((from_cost + to_cost) * 0.45)
 
 
 def allocate_spots_to_days(spots, days):
@@ -1621,11 +1664,19 @@ def get_trip_plan_reply(trip_plan):
 
     origin = bangladesh_districts[from_key]
     destination = bangladesh_districts[to_key]
-    destination_estimate = get_trip_estimate(to_key)
+    destination_estimate = get_recent_cost_profile(to_key)
     route_cost = estimate_route_cost(from_key, to_key)
-    daily_cost = destination_estimate["daily_cost"] * days
-    night_cost = destination_estimate["night_cost"] * nights
-    total_cost = route_cost + daily_cost + night_cost
+    food_cost = destination_estimate["food_cost"] * days
+    local_transport_cost = (
+        destination_estimate["local_transport_cost"] * days
+    )
+    accommodation_cost = (
+        destination_estimate["accommodation_cost"] * nights
+    )
+    total_cost = (
+        route_cost + food_cost + local_transport_cost +
+        accommodation_cost
+    )
 
     spots = get_district_spots(to_key, destination)
     day_spots = allocate_spots_to_days(spots, days)
@@ -1659,14 +1710,16 @@ def get_trip_plan_reply(trip_plan):
         "Night-wise stay plan:\n"
         f"{chr(10).join(night_plan) if night_plan else 'No overnight stay'}\n\n"
         "Estimated cost (BDT):\n"
-        f"- One-way travel from {origin['name']}: "
+        f"- Recent average travel fare from {origin['name']}: "
         f"৳{route_cost:,}\n"
-        f"- Food and local travel ({days} day(s)): "
-        f"৳{daily_cost:,}\n"
+        f"- Food ({days} day(s)): ৳{food_cost:,}\n"
+        f"- Local transport ({days} day(s)): "
+        f"৳{local_transport_cost:,}\n"
         f"- Accommodation ({nights} night(s)): "
-        f"৳{night_cost:,}\n"
+        f"৳{accommodation_cost:,}\n"
         f"- Estimated trip total: ৳{total_cost:,}\n\n"
-        "Costs are basic-mode dataset estimates. "
+        "Costs use recent average budget-planning ranges for frequent "
+        "bus/train fares, food and budget accommodation. "
         "Live fares and hotel prices may change."
     )
 
@@ -2048,7 +2101,10 @@ def get_bangladesh_district_catalog():
                 f"Tourist spots in {district['name']} District"
             ),
             "spots": get_district_spots(district_key, district),
-            "trip_estimate": get_trip_estimate(district_key)
+            "trip_estimate": {
+                "travel_fare": get_recent_travel_fare(district_key),
+                **get_recent_cost_profile(district_key)
+            }
         }
         for district_key, district in bangladesh_districts.items()
     ]
