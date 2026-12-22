@@ -102,6 +102,51 @@
             cursor: pointer;
         }
 
+        #trip-planner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 8px;
+            padding: 10px 15px;
+            border-top: 1px solid #ddd;
+            background: #eef7f4;
+        }
+
+        #trip-planner[hidden] {
+            display: none;
+        }
+
+        .trip-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .trip-field label {
+            color: #163d32;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .trip-field select,
+        .trip-field input {
+            width: 100%;
+            border: 1px solid #116b59;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        #plan-trip {
+            border: none;
+            background: #116b59;
+            color: white;
+            border-radius: 8px;
+            padding: 10px 14px;
+            cursor: pointer;
+        }
+
         .input-area {
             display: flex;
             gap: 10px;
@@ -145,7 +190,7 @@
         </div>
 
         <select id="mode">
-            <option value="basic">Basic Mode</option>
+            <option value="basic">Basic Mode (Bangladesh)</option>
             <option value="ai">AI Mode</option>
         </select>
     </header>
@@ -154,10 +199,10 @@
         <div class="message bot">
             Welcome to GlobeTrek AI! 🌍
 
-            I can help you explore the world.
+            I can help you explore Bangladesh.
 
-            Ask me about destinations, budgets,
-            hidden places, routes and travel plans.
+            Ask about tourist spots in any district,
+            budgets, hidden places, routes and travel plans.
         </div>
     </div>
 
@@ -166,16 +211,41 @@
             📍 Destinations
         </button>
 
-        <button onclick="quickAsk('Help me plan a trip')">
-            🗺️ Plan a trip
-        </button>
-
         <button onclick="quickAsk('Find hidden places in Bangladesh')">
             💎 Hidden Gems
         </button>
 
-        <button onclick="quickAsk('Help me calculate my travel budget')">
-            💰 Budget
+    </div>
+
+    <div id="trip-planner">
+        <div class="trip-field">
+            <label for="from-district">From district</label>
+            <select id="from-district">
+                <option>Loading...</option>
+            </select>
+        </div>
+
+        <div class="trip-field">
+            <label for="to-district">To district</label>
+            <select id="to-district">
+                <option>Loading...</option>
+            </select>
+        </div>
+
+        <div class="trip-field">
+            <label for="trip-days">Days</label>
+            <input id="trip-days" type="number" min="1" max="30"
+                   value="3">
+        </div>
+
+        <div class="trip-field">
+            <label for="trip-nights">Nights</label>
+            <input id="trip-nights" type="number" min="0" max="30"
+                   value="2">
+        </div>
+
+        <button id="plan-trip" onclick="sendTripPlan()">
+            Plan trip
         </button>
     </div>
 
@@ -194,6 +264,7 @@
 
 <script>
     let history = [];
+    let districtCatalog = [];
 
     function addMessage(text, sender) {
         const box = document.getElementById("chat-box");
@@ -208,7 +279,7 @@
         return div;
     }
 
-    async function sendMessage() {
+    async function sendMessage(tripPlan = null) {
 
         const input = document.getElementById("message");
         const sendButton = document.getElementById("send");
@@ -235,7 +306,8 @@
                 body: JSON.stringify({
                     message: message,
                     mode: mode,
-                    history: history
+                    history: history,
+                    trip_plan: tripPlan
                 })
             });
 
@@ -267,6 +339,106 @@
         document.getElementById("message").value = message;
         sendMessage();
     }
+
+    async function loadDistrictCatalog() {
+        const fromSelect = document.getElementById("from-district");
+        const toSelect = document.getElementById("to-district");
+
+        try {
+            const response = await fetch("/bangladesh/districts");
+            const data = await response.json();
+
+            districtCatalog = data.districts || [];
+            fromSelect.innerHTML = "";
+            toSelect.innerHTML = "";
+
+            districtCatalog.forEach((district) => {
+                const option = document.createElement("option");
+                option.value = district.key;
+                option.textContent = district.name;
+
+                const fromOption = option.cloneNode(true);
+                const toOption = option.cloneNode(true);
+                fromSelect.appendChild(fromOption);
+                toSelect.appendChild(toOption);
+            });
+
+            fromSelect.value = "dhaka";
+            toSelect.value = "cox's bazar";
+
+        } catch (error) {
+            fromSelect.innerHTML =
+                '<option>District data unavailable</option>';
+            toSelect.innerHTML =
+                '<option>District data unavailable</option>';
+        }
+    }
+
+    function sendTripPlan() {
+        const fromSelect = document.getElementById("from-district");
+        const toSelect = document.getElementById("to-district");
+        const daysInput = document.getElementById("trip-days");
+        const nightsInput = document.getElementById("trip-nights");
+        const days = Number(daysInput.value);
+        const nights = Number(nightsInput.value);
+
+        if (!fromSelect.value || !toSelect.value ||
+            !Number.isInteger(days) || !Number.isInteger(nights) ||
+            days < 1 || days > 30 || nights < 0 || nights > 30 ||
+            nights > days) {
+            addMessage(
+                "Please choose valid districts, 1-30 days and 0-30 nights. " +
+                "Nights cannot exceed days.",
+                "bot"
+            );
+            return;
+        }
+
+        const fromDistrict = districtCatalog.find(
+            (item) => item.key === fromSelect.value
+        );
+        const toDistrict = districtCatalog.find(
+            (item) => item.key === toSelect.value
+        );
+
+        if (!fromDistrict || !toDistrict) {
+            addMessage("District data is unavailable.", "bot");
+            return;
+        }
+
+        const tripPlan = {
+            from: fromSelect.value,
+            to: toSelect.value,
+            days: days,
+            nights: nights
+        };
+
+        document.getElementById("message").value =
+            `Plan trip from ${fromDistrict.name} to ${toDistrict.name} ` +
+            `for ${days} days and ${nights} nights`;
+        sendMessage(tripPlan);
+    }
+
+    function updateDistrictReference() {
+        const mode = document.getElementById("mode").value;
+        const isBasic = mode === "basic";
+        document.getElementById("trip-planner").hidden = !isBasic;
+    }
+
+    document.getElementById("trip-days")
+        .addEventListener("change", function () {
+            const days = Number(this.value);
+            const nightsInput = document.getElementById("trip-nights");
+            if (Number.isInteger(days) && days > 0) {
+                nightsInput.value = Math.max(days - 1, 0);
+            }
+        });
+
+    document.getElementById("mode")
+        .addEventListener("change", updateDistrictReference);
+
+    loadDistrictCatalog();
+    updateDistrictReference();
 </script>
 
 </body>
