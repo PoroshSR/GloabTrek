@@ -60,30 +60,6 @@
             border: none;
         }
 
-        .filters {
-            display: flex;
-            gap: 10px;
-            padding: 12px 15px;
-            background: #f7faf9;
-            border-bottom: 1px solid #ddd;
-        }
-
-        .filters label {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            flex: 1;
-            color: #31584d;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .filters select {
-            width: 100%;
-            border: 1px solid #ccd9d5;
-            background: white;
-        }
-
         #chat-box {
             flex: 1;
             overflow-y: auto;
@@ -174,45 +150,6 @@
         </select>
     </header>
 
-    <div class="filters">
-        <label>
-            Country
-            <select id="country-filter">
-                <option value="any">Any country</option>
-                <option value="Bangladesh">Bangladesh</option>
-                <option value="Indonesia">Indonesia</option>
-                <option value="Japan">Japan</option>
-                <option value="France">France</option>
-                <option value="Switzerland">Switzerland</option>
-                <option value="United Arab Emirates">UAE</option>
-                <option value="Singapore">Singapore</option>
-            </select>
-        </label>
-
-        <label>
-            Travel type
-            <select id="type-filter">
-                <option value="any">Any type</option>
-                <option value="beach">Beach</option>
-                <option value="mountain">Mountain</option>
-                <option value="city">City</option>
-                <option value="culture">Culture</option>
-                <option value="nature">Nature</option>
-                <option value="family">Family</option>
-            </select>
-        </label>
-
-        <label>
-            Budget
-            <select id="budget-filter">
-                <option value="any">Any budget</option>
-                <option value="Budget">Budget</option>
-                <option value="Mid-range">Mid-range</option>
-                <option value="Luxury">Luxury</option>
-            </select>
-        </label>
-    </div>
-
     <div id="chat-box">
         <div class="message bot">
             Welcome to GlobeTrek AI! 🌍
@@ -281,12 +218,6 @@
         if (!message || sendButton.disabled) return;
 
         const mode = document.getElementById("mode").value;
-        const filters = {
-            country: document.getElementById("country-filter").value,
-            type: document.getElementById("type-filter").value,
-            budget: document.getElementById("budget-filter").value
-        };
-
         addMessage(message, "user");
 
         input.value = "";
@@ -304,8 +235,7 @@
                 body: JSON.stringify({
                     message: message,
                     mode: mode,
-                    history: history,
-                    filters: filters
+                    history: history
                 })
             });
 
