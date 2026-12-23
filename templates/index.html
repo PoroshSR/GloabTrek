@@ -110,18 +110,20 @@
             background: white;
             color: #116b59;
             border-radius: 20px;
-            padding: 6px 10px;
+            padding: 4px 8px;
+            font-size: 12px;
             cursor: pointer;
         }
 
         #trip-planner {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: end;
-            gap: 8px;
-            padding: 10px 15px;
+            gap: 6px;
+            padding: 7px 10px;
             border-top: 1px solid #ddd;
             background: #eef7f4;
+            overflow-x: auto;
         }
 
         #trip-planner[hidden] {
@@ -130,23 +132,23 @@
 
         .trip-row {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: end;
-            gap: 8px;
+            gap: 6px;
             width: 100%;
         }
 
         .trip-field {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
             flex: 1;
-            min-width: 120px;
+            min-width: 95px;
         }
 
         .trip-field label {
             color: #163d32;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: bold;
         }
 
@@ -154,16 +156,17 @@
         .trip-field input {
             width: 100%;
             border: 1px solid #116b59;
-            padding: 8px;
-            border-radius: 8px;
+            padding: 6px;
+            border-radius: 6px;
         }
 
         #plan-trip {
             border: none;
             background: #116b59;
             color: white;
-            border-radius: 8px;
-            padding: 8px 12px;
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 11px;
             cursor: pointer;
         }
 
@@ -285,9 +288,6 @@
                        value="2">
             </div>
 
-        </div>
-
-        <div class="trip-row">
             <div class="trip-field">
                 <label for="accommodation-level">Accommodation</label>
                 <select id="accommodation-level">
