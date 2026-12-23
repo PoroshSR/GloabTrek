@@ -128,6 +128,14 @@
             display: none;
         }
 
+        .trip-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 8px;
+            width: 100%;
+        }
+
         .trip-field {
             display: flex;
             flex-direction: column;
@@ -250,35 +258,59 @@
     </div>
 
     <div id="trip-planner">
-        <div class="trip-field">
-            <label for="from-district">From district</label>
-            <select id="from-district">
-                <option>Loading...</option>
-            </select>
+        <div class="trip-row">
+            <div class="trip-field">
+                <label for="from-district">From district</label>
+                <select id="from-district">
+                    <option>Loading...</option>
+                </select>
+            </div>
+
+            <div class="trip-field">
+                <label for="to-district">To district</label>
+                <select id="to-district">
+                    <option>Loading...</option>
+                </select>
+            </div>
+
+            <div class="trip-field">
+                <label for="trip-days">Days</label>
+                <input id="trip-days" type="number" min="1" max="30"
+                       value="3">
+            </div>
+
+            <div class="trip-field">
+                <label for="trip-nights">Nights</label>
+                <input id="trip-nights" type="number" min="0" max="30"
+                       value="2">
+            </div>
+
         </div>
 
-        <div class="trip-field">
-            <label for="to-district">To district</label>
-            <select id="to-district">
-                <option>Loading...</option>
-            </select>
-        </div>
+        <div class="trip-row">
+            <div class="trip-field">
+                <label for="accommodation-level">Accommodation</label>
+                <select id="accommodation-level">
+                    <option value="luxury">Luxury</option>
+                    <option value="high">High</option>
+                    <option value="mid">Mid</option>
+                    <option value="low" selected>Low</option>
+                </select>
+            </div>
 
-        <div class="trip-field">
-            <label for="trip-days">Days</label>
-            <input id="trip-days" type="number" min="1" max="30"
-                   value="3">
-        </div>
+            <div class="trip-field">
+                <label for="travel-mode">Travel</label>
+                <select id="travel-mode">
+                    <option value="plane">Plane</option>
+                    <option value="bus" selected>Bus</option>
+                    <option value="train">Train</option>
+                </select>
+            </div>
 
-        <div class="trip-field">
-            <label for="trip-nights">Nights</label>
-            <input id="trip-nights" type="number" min="0" max="30"
-                   value="2">
+            <button id="plan-trip" onclick="sendTripPlan()">
+                Plan trip
+            </button>
         </div>
-
-        <button id="plan-trip" onclick="sendTripPlan()">
-            Plan trip
-        </button>
     </div>
 
     <div class="input-area">
@@ -429,6 +461,9 @@
         const toSelect = document.getElementById("to-district");
         const daysInput = document.getElementById("trip-days");
         const nightsInput = document.getElementById("trip-nights");
+        const accommodationSelect =
+            document.getElementById("accommodation-level");
+        const travelSelect = document.getElementById("travel-mode");
         const days = Number(daysInput.value);
         const nights = Number(nightsInput.value);
 
@@ -460,12 +495,16 @@
             from: fromSelect.value,
             to: toSelect.value,
             days: days,
-            nights: nights
+            nights: nights,
+            accommodation_level: accommodationSelect.value,
+            travel_mode: travelSelect.value
         };
 
         document.getElementById("message").value =
             `Plan trip from ${fromDistrict.name} to ${toDistrict.name} ` +
-            `for ${days} days and ${nights} nights`;
+            `for ${days} days and ${nights} nights with ` +
+            `${accommodationSelect.options[accommodationSelect.selectedIndex].text} ` +
+            `accommodation and ${travelSelect.options[travelSelect.selectedIndex].text} travel`;
         sendMessage(tripPlan);
     }
 

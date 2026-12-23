@@ -1394,6 +1394,19 @@ recent_cost_profiles = {
     }
 }
 
+accommodation_cost_multipliers = {
+    "luxury": 3.5,
+    "high": 2.5,
+    "mid": 1.5,
+    "low": 1.0
+}
+
+travel_mode_multipliers = {
+    "plane": 3.2,
+    "bus": 1.0,
+    "train": 0.75
+}
+
 
 # Estimated one-way transport from Dhaka, daily spending and overnight
 # cost in BDT. These values are basic-mode planning estimates, not live fares.
@@ -1602,7 +1615,7 @@ def get_recent_cost_profile(district_key):
     return recent_cost_profiles[profile_name]
 
 
-def get_recent_travel_fare(district_key):
+def get_recent_travel_fare(district_key, travel_mode="bus"):
     transport_from_dhaka = get_trip_estimate(
         district_key
     )["transport_from_dhaka"]
@@ -1610,15 +1623,19 @@ def get_recent_travel_fare(district_key):
     if transport_from_dhaka == 0:
         return 0
 
-    return max(120, round(transport_from_dhaka * 0.55))
+    if travel_mode not in travel_mode_multipliers:
+        raise ValueError("Unsupported travel mode")
+
+    base_fare = max(120, round(transport_from_dhaka * 0.55))
+    return round(base_fare * travel_mode_multipliers[travel_mode])
 
 
-def estimate_route_cost(from_key, to_key):
+def estimate_route_cost(from_key, to_key, travel_mode="bus"):
     if from_key == to_key:
         return 0
 
-    from_cost = get_recent_travel_fare(from_key)
-    to_cost = get_recent_travel_fare(to_key)
+    from_cost = get_recent_travel_fare(from_key, travel_mode)
+    to_cost = get_recent_travel_fare(to_key, travel_mode)
 
     if from_key == "dhaka":
         return to_cost
@@ -1662,16 +1679,31 @@ def get_trip_plan_reply(trip_plan):
     if nights > days:
         return "Nights cannot be greater than the number of travel days."
 
+    accommodation_level = str(
+        trip_plan.get("accommodation_level", "low")
+    ).lower().strip()
+    travel_mode = str(
+        trip_plan.get("travel_mode", "bus")
+    ).lower().strip()
+
+    if accommodation_level not in accommodation_cost_multipliers:
+        return "Please choose a valid accommodation level."
+    if travel_mode not in travel_mode_multipliers:
+        return "Please choose a valid travel mode."
+
     origin = bangladesh_districts[from_key]
     destination = bangladesh_districts[to_key]
     destination_estimate = get_recent_cost_profile(to_key)
-    route_cost = estimate_route_cost(from_key, to_key)
+    route_cost = estimate_route_cost(
+        from_key, to_key, travel_mode
+    )
     food_cost = destination_estimate["food_cost"] * days
     local_transport_cost = (
         destination_estimate["local_transport_cost"] * days
     )
-    accommodation_cost = (
-        destination_estimate["accommodation_cost"] * nights
+    accommodation_cost = round(
+        destination_estimate["accommodation_cost"] *
+        accommodation_cost_multipliers[accommodation_level] * nights
     )
     total_cost = (
         route_cost + food_cost + local_transport_cost +
@@ -1703,6 +1735,8 @@ def get_trip_plan_reply(trip_plan):
         f"🗺️ Basic Trip Plan: {origin['name']} → "
         f"{destination['name']}\n\n"
         f"Duration: {days} day(s), {nights} night(s)\n\n"
+        f"Accommodation: {accommodation_level.title()}\n"
+        f"Travel mode: {travel_mode.title()}\n\n"
         "Tourist destinations in this place:\n"
         f"{all_spots}\n\n"
         "Day-wise spending plan:\n"
@@ -1710,7 +1744,7 @@ def get_trip_plan_reply(trip_plan):
         "Night-wise stay plan:\n"
         f"{chr(10).join(night_plan) if night_plan else 'No overnight stay'}\n\n"
         "Estimated cost (BDT):\n"
-        f"- Recent average travel fare from {origin['name']}: "
+        f"- Recent {travel_mode} fare from {origin['name']}: "
         f"৳{route_cost:,}\n"
         f"- Food ({days} day(s)): ৳{food_cost:,}\n"
         f"- Local transport ({days} day(s)): "
@@ -1718,8 +1752,8 @@ def get_trip_plan_reply(trip_plan):
         f"- Accommodation ({nights} night(s)): "
         f"৳{accommodation_cost:,}\n"
         f"- Estimated trip total: ৳{total_cost:,}\n\n"
-        "Costs use recent average budget-planning ranges for frequent "
-        "bus/train fares, food and budget accommodation. "
+        "Costs use recent mode-adjusted fares for travel, food, "
+        "local transport and accommodation. "
         "Live fares and hotel prices may change."
     )
 
