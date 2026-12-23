@@ -184,6 +184,19 @@
             cursor: pointer;
         }
 
+        #stop {
+            background: #b23a48;
+            color: white;
+            border: none;
+            padding: 0 22px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        #stop[hidden] {
+            display: none;
+        }
+
         button:disabled {
             opacity: .5;
             cursor: wait;
@@ -204,7 +217,7 @@
 
     <header>
         <div>
-            <h2>🌍 GlobeTrek AI</h2>
+            <h2>GlobeTrek AI</h2>
             <small>Your Personal Travel Companion</small>
         </div>
 
@@ -216,7 +229,7 @@
 
     <div id="chat-box">
         <div class="message bot">
-            Welcome to GlobeTrek AI! 🌍
+            Welcome to GlobeTrek AI!
 
             I can help you explore Bangladesh.
 
@@ -227,11 +240,11 @@
 
     <div class="suggestions">
         <button onclick="quickAsk('Suggest some destinations')">
-            📍 Destinations
+             Destinations
         </button>
 
         <button onclick="quickAsk('Find hidden places in Bangladesh')">
-            💎 Hidden Gems
+             Hidden Gems
         </button>
 
     </div>
@@ -277,6 +290,9 @@
         >
 
         <button id="send" onclick="sendMessage()">Send</button>
+        <button id="stop" type="button" onclick="stopThinking()" hidden>
+            Stop
+        </button>
     </div>
 
 </div>
@@ -284,6 +300,7 @@
 <script>
     let history = [];
     let districtCatalog = [];
+    let activeRequestController = null;
 
     function addMessage(text, sender) {
         const box = document.getElementById("chat-box");
@@ -302,6 +319,7 @@
 
         const input = document.getElementById("message");
         const sendButton = document.getElementById("send");
+        const stopButton = document.getElementById("stop");
 
         const message = input.value.trim();
 
@@ -312,8 +330,10 @@
 
         input.value = "";
         sendButton.disabled = true;
+        stopButton.hidden = false;
 
         const loading = addMessage("GlobeTrek is thinking...", "bot");
+        activeRequestController = new AbortController();
 
         try {
 
@@ -327,7 +347,8 @@
                     mode: mode,
                     history: history,
                     trip_plan: tripPlan
-                })
+                }),
+                signal: activeRequestController.signal
             });
 
             const data = await response.json();
@@ -343,14 +364,24 @@
 
         } catch (error) {
 
-            loading.textContent =
-                "Sorry! Something went wrong. Please try again.";
+            loading.textContent = error.name === "AbortError"
+                ? "Response stopped."
+                : "Sorry! Something went wrong. Please try again.";
 
         } finally {
 
+            activeRequestController = null;
+            stopButton.hidden = true;
             sendButton.disabled = false;
             input.focus();
 
+        }
+
+    }
+
+    function stopThinking() {
+        if (activeRequestController) {
+            activeRequestController.abort();
         }
     }
 
